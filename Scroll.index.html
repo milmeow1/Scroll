@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>THE ATOMIC JOURNEY</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #001a33; 
+            font-family: 'Helvetica Neue', sans-serif;
+            color: white; touch-action: none; user-select: none;
+        }
+
+        /* Procedural Shiny Background - Ultra Slow */
+        #bg-canvas {
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, #00f2ff, #00ffaa, #ff9900, #0077ff);
+            background-size: 800% 800%;
+            z-index: 1;
+            /* 10 second transition for that slow lighting change */
+            transition: background 10s ease-in-out, background-position 20s linear;
+        }
+
+        #ui-layer {
+            position: relative; z-index: 10;
+            height: 100%; display: flex;
+            flex-direction: column; justify-content: center;
+            align-items: center; text-align: center;
+            padding: 40px;
+        }
+
+        /* Scene wrapper handles the slow fading */
+        #scene-wrapper {
+            transition: opacity 4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .main-title {
+            font-size: 10vw; font-weight: 900; letter-spacing: -4px;
+            margin: 0; text-transform: uppercase;
+            background: linear-gradient(to bottom, #ffffff, #00f2ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 30px rgba(0,242,255,0.4));
+        }
+
+        .sub-title {
+            font-size: 2.5vw; color: #ffffff; letter-spacing: 3px; 
+            font-weight: bold; margin-top: 20px; max-width: 85vw;
+            line-height: 1.6; text-shadow: 0 0 15px rgba(0,0,0,0.9);
+        }
+
+        /* Meters */
+        #hud-meters {
+            position: fixed; bottom: 50px; width: 100%;
+            display: flex; flex-direction: column; align-items: center;
+            gap: 10px; pointer-events: none; z-index: 100;
+        }
+
+        .hud-text {
+            font-family: 'Courier New', monospace;
+            font-size: 14px; letter-spacing: 2px;
+            color: #ffffff; text-shadow: 0 0 15px #000;
+        }
+
+        #percent-val { color: #00f2ff; font-weight: 900; }
+        #journey-timer { color: #ff9900; font-weight: 900; font-size: 16px; }
+
+        #session-clock {
+            position: fixed; top: 30px; left: 30px;
+            font-family: monospace; font-size: 11px; 
+            color: #00ffaa; background: rgba(0,0,0,0.4); padding: 8px;
+            z-index: 100;
+        }
+
+        /* REWARD AREA */
+        #reward-zone {
+            display: none; 
+            flex-direction: column; 
+            align-items: center;
+            gap: 15px;
+            pointer-events: auto;
+            background: rgba(0, 30, 60, 0.95);
+            padding: 40px;
+            border: 2px solid #00f2ff;
+        }
+
+        .reward-text { font-size: 1.4rem; margin: 5px 0; font-weight: bold; }
+
+        .redeem-btn {
+            background: #ffffff; color: #000; border: none;
+            padding: 15px 40px; font-weight: 900; font-size: 18px;
+            cursor: pointer; text-transform: uppercase; margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="bg-canvas"></div>
+    <div id="session-clock">SESSION: 00:00:00</div>
+
+    <div id="ui-layer">
+        <div id="scene-wrapper">
+            <h1 id="title" class="main-title">EUROPE</h1>
+            <p id="sub" class="sub-title">Journey Beginning...</p>
+        </div>
+
+        <div id="reward-zone">
+            <p class="reward-text">Congratulations you reach the end.</p>
+            <p class="reward-text">Youre been scrolling 500 000 000H.</p>
+            <p class="reward-text">You succesfuly wasted 500 000 000H form youre life.</p>
+            <p style="margin-top: 20px; color: #00ffaa;">Claim reward here:</p>
+            
+            <button class="redeem-btn" onclick="alert('Mystery Reward: Infinite Patience Achievement.')">[ Redeem ]</button>
+            <button class="redeem-btn" onclick="location.reload()">[ Redeem ]</button>
+        </div>
+    </div>
+
+    <div id="hud-meters">
+        <div id="percent-val" class="hud-text">0.0000000000000000%</div>
+        <div id="journey-timer" class="hud-text">TIME: 000000000:00:00</div>
+    </div>
+
+<script>
+    const TARGET_HOURS = 500000000;
+    // THE ATOMIC LIMITER
+    const FRICTION = 100000000000000000; 
+    let atomicProgress = 0; 
+    let lastY = 0;
+    const startTime = Date.now();
+
+    const data = [
+        { t: "EUROPE", s: "Finland, Sweden, Norway, Lithuania, Latvia, Poland, Germany, Switzerland, Austria, Czech Republic, France, Andorra, Spain, Portugal, Italy, San Marino, Vatican City, Malta, Croatia, Bosnia, Montenegro", g: "linear-gradient(135deg, #00f2ff, #00ffaa)" },
+        { t: "LIFE", s: "Every car brand, Every food, Every drink, Every animal, Every business, Every airline, Every cruiseline, Every ferryline", g: "linear-gradient(135deg, #00ffaa, #0077ff)" },
+        { t: "GALAXY", s: "Sun, Earth, Moon, Mars, Jupiter, Saturn, Uranus, Neptunus, Venus, Pluto, all galaxies, all universes", g: "linear-gradient(135deg, #0077ff, #ff9900)" },
+        { t: "FINALITY", s: "Every single number 1 - 100,000,000,000, Every tree, Every stone, Every mansion", g: "linear-gradient(135deg, #ff9900, #00f2ff)" }
+    ];
+
+    function updateHUD() {
+        let ratio = atomicProgress / FRICTION;
+        if (ratio > 1) ratio = 1;
+
+        document.getElementById('percent-val').innerText = (ratio * 100).toFixed(16) + "%";
+        
+        let totalSecs = ratio * (TARGET_HOURS * 3600);
+        let h = Math.floor(totalSecs / 3600).toString().padStart(9, '0');
+        let m = Math.floor((totalSecs % 3600) / 60).toString().padStart(2, '0');
+        let s = Math.floor(totalSecs % 60).toString().padStart(2, '0');
+        document.getElementById('journey-timer').innerText = `TIME: ${h}:${m}:${s}`;
+
+        let elap = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById('session-clock').innerText = `SESSION: ${Math.floor(elap/3600).toString().padStart(2,'0')}:${Math.floor((elap%3600)/60).toString().padStart(2,'0')}:${(elap%60).toString().padStart(2,'0')}`;
+
+        // THE SLOW SCENE CHANGER
+        let idx = Math.floor(ratio * 100) % data.length;
+        if (document.getElementById('title').innerText !== data[idx].t) {
+            document.getElementById('scene-wrapper').style.opacity = 0; // Fade out
+            setTimeout(() => {
+                document.getElementById('title').innerText = data[idx].t;
+                document.getElementById('sub').innerText = data[idx].s;
+                document.getElementById('bg-canvas').style.background = data[idx].g;
+                document.getElementById('scene-wrapper').style.opacity = 1; // Fade in
+            }, 4000); // Wait 4 seconds for a very slow "melting" effect
+        }
+
+        document.getElementById('bg-canvas').style.backgroundPosition = `${ratio * 15000}% ${ratio * 15000}%`;
+
+        if (ratio >= 1) {
+            document.getElementById('scene-wrapper').style.display = 'none';
+            document.getElementById('hud-meters').style.display = 'none';
+            document.getElementById('reward-zone').style.display = 'flex';
+        }
+    }
+
+    window.addEventListener('touchstart', e => { lastY = e.touches[0].clientY; });
+    window.addEventListener('touchmove', e => {
+        let d = lastY - e.touches[0].clientY;
+        if (d > 0) { 
+            atomicProgress += (d * 0.00001); 
+            updateHUD(); 
+        }
+        lastY = e.touches[0].clientY;
+    }, { passive: false });
+
+    window.addEventListener('wheel', e => {
+        if (e.deltaY > 0) { 
+            atomicProgress += (e.deltaY * 0.000005); 
+            updateHUD(); 
+        }
+    });
+
+    updateHUD();
+</script>
+</body>
+</html>
